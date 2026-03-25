@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DA Mock Exam — Interactive Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d13;--s1:#13161f;--s2:#1a1e2a;--s3:#222636;
+  --border:#2d3348;--border2:#3d4560;
+  --blue:#5b9bff;--blue2:#3a7bef;--blue-dim:rgba(91,155,255,.12);
+  --green:#3ecf8e;--green-dim:rgba(62,207,142,.12);
+  --yellow:#f5c842;--yellow-dim:rgba(245,200,66,.12);
+  --red:#f06060;--red-dim:rgba(240,96,96,.12);
+  --purple:#b185f5;--purple-dim:rgba(177,133,245,.12);
+  --text:#dce2f0;--muted:#6b7898;--white:#ffffff;
+  --r:12px;--r-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(91,155,255,.4)}50%{box-shadow:0 0 0 10px rgba(91,155,255,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes ringFill{from{stroke-dashoffset:283}to{stroke-dashoffset:var(--target)}}
+@keyframes barGrow{from{width:0}to{width:var(--target-w)}}
+@keyframes confettiFall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.anim{animation:fadeUp .45s ease both}
+.anim-pop{animation:pop .4s ease both}
+
+/* ── SHARED COMPONENTS ── */
+.btn{padding:12px 28px;border-radius:var(--r-sm);border:none;font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue2);transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border2)}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn-ghost{background:transparent;color:var(--muted);border:none}
+.btn-ghost:hover{color:var(--text)}
+.btn-success{background:var(--green);color:#0b0d13}
+.btn-danger{background:var(--red);color:#fff}
+.badge{padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.badge-mcq{background:var(--blue-dim);color:var(--blue)}
+.badge-fill{background:var(--yellow-dim);color:var(--yellow)}
+.badge-py{background:var(--blue-dim);color:var(--blue)}
+.badge-sql{background:var(--yellow-dim);color:var(--yellow)}
+.badge-eda{background:var(--green-dim);color:var(--green)}
+.badge-inf{background:var(--red-dim);color:var(--red)}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:600}
+
+/* ── SCREEN 1: LANDING ── */
+#s-landing{align-items:center;justify-content:center;position:relative;overflow:hidden}
+.landing-glow{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(91,155,255,.08),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.landing-inner{max-width:640px;width:100%;padding:40px 24px;text-align:center;position:relative;z-index:1}
+.landing-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;background:var(--blue-dim);border:1px solid rgba(91,155,255,.25);color:var(--blue);font-size:.8rem;font-weight:600;margin-bottom:24px}
+.landing-title{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:700;line-height:1.1;margin-bottom:16px}
+.landing-title span{background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.landing-sub{color:var(--muted);font-size:1rem;margin-bottom:32px;line-height:1.6}
+.exam-info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:32px;text-align:left}
+.info-box{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:16px;display:flex;align-items:center;gap:12px}
+.info-icon{font-size:1.6rem;width:40px;text-align:center;flex-shrink:0}
+.info-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.info-val{font-size:1.1rem;font-weight:700;margin-top:2px}
+.section-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:28px}
+.name-input-wrap{margin-bottom:20px;text-align:left}
+.name-input-wrap label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;font-weight:500}
+.name-input{width:100%;padding:12px 16px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-family:inherit;font-size:.95rem;outline:none;transition:border-color .2s}
+.name-input:focus{border-color:var(--blue)}
+
+/* ── SCREEN 2: EXAM ── */
+#s-exam{flex-direction:column}
+.exam-header{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+.exam-logo{font-weight:700;font-size:1rem;color:var(--blue);margin-right:auto}
+.timer-wrap{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm)}
+.timer-icon{font-size:1rem}
+.timer-val{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:600;min-width:60px}
+.timer-val.warn{color:var(--yellow);animation:pulse 1s infinite}
+.timer-val.danger{color:var(--red);animation:pulse .5s infinite}
+.header-progress{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.hdr-q-count{font-weight:700;color:var(--text)}
+
+.exam-body{display:flex;flex:1;overflow:hidden;height:calc(100vh - 57px)}
+.exam-sidebar{width:240px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+.sidebar-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin-bottom:12px}
+.q-nav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.q-nav-btn{width:100%;aspect-ratio:1;border:1px solid var(--border);border-radius:6px;background:var(--s2);color:var(--muted);font-size:.75rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:'JetBrains Mono',monospace}
+.q-nav-btn:hover{border-color:var(--blue);color:var(--blue)}
+.q-nav-btn.answered{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.q-nav-btn.current{background:var(--blue);border-color:var(--blue);color:#fff}
+.sidebar-sections{margin-top:16px}
+.sidebar-sec{font-size:.75rem;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.sidebar-sec-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sidebar-legend{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.leg-item{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted)}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+
+.exam-main{flex:1;overflow-y:auto;padding:28px 32px}
+.section-divider{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding:14px 20px;border-radius:var(--r-sm);border:1px solid var(--border)}
+.sec-div-title{font-weight:700;font-size:1rem}
+.sec-div-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+
+.question-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:16px;transition:border-color .2s}
+.question-card:hover{border-color:var(--border2)}
+.q-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.q-num-badge{width:36px;height:36px;border-radius:8px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.8rem;font-weight:600;flex-shrink:0;color:var(--muted)}
+.q-meta{flex:1}
+.q-badges{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.q-text{font-size:.95rem;font-weight:500;line-height:1.6}
+.q-marks{margin-left:auto;font-size:.72rem;color:var(--muted);font-weight:600;white-space:nowrap;padding:4px 10px;background:var(--s2);border-radius:20px;border:1px solid var(--border)}
+
+.options{display:flex;flex-direction:column;gap:8px}
+.option{padding:12px 16px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--s2);color:var(--text);font-family:inherit;font-size:.88rem;cursor:pointer;transition:all .15s;text-align:left;display:flex;align-items:center;gap:12px;width:100%}
+.option:hover:not(:disabled){border-color:var(--blue);background:var(--blue-dim)}
+.option.selected{border-color:var(--blue);background:var(--blue-dim);color:var(--white)}
+.opt-letter{width:28px;height:28px;border-radius:6px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;font-family:'JetBrains Mono',monospace;flex-shrink:0;transition:all .15s}
+.option.selected .opt-letter{background:var(--blue);color:#fff}
+
+.fill-wrap{display:flex;flex-direction:column;gap:8px}
+.fill-input{padding:12px 16px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--s2);color:var(--text);font-family:inherit;font-size:.9rem;outline:none;transition:border-color .2s;width:100%}
+.fill-input:focus{border-color:var(--blue)}
+.fill-hint{font-size:.75rem;color:var(--muted)}
+
+.exam-nav{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;background:var(--s1);border-top:1px solid var(--border);gap:12px;flex-wrap:wrap}
+.nav-left,.nav-right{display:flex;gap:10px}
+
+/* ── SCREEN 3: RESULTS ── */
+#s-results{padding:0;overflow-y:auto}
+.results-wrap{max-width:900px;margin:0 auto;padding:40px 24px}
+.results-hero{text-align:center;padding:40px 0 32px}
+.trophy{font-size:4rem;margin-bottom:16px;animation:pop .5s ease}
+.result-name{font-size:.85rem;color:var(--muted);margin-bottom:8px}
+.result-grade{font-size:2.8rem;font-weight:700;margin-bottom:8px}
+.result-msg{color:var(--muted);font-size:.95rem}
+
+.score-ring-wrap{display:flex;justify-content:center;margin:24px 0}
+.ring-svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--s3);stroke-width:12}
+.ring-fill{fill:none;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset 1.5s cubic-bezier(.25,.46,.45,.94)}
+.ring-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.ring-pct{font-size:2.4rem;font-weight:700;line-height:1}
+.ring-of{font-size:.75rem;color:var(--muted);margin-top:4px}
+.ring-container{position:relative;width:160px;height:160px}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:center}
+.stat-num{font-size:2.2rem;font-weight:700;line-height:1;font-family:'JetBrains Mono',monospace}
+.stat-lbl{font-size:.72rem;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+
+.section-results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.section-result-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.sr-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sr-name{font-weight:600;font-size:.9rem}
+.sr-score{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--muted)}
+.bar-track{height:8px;background:var(--s3);border-radius:20px;overflow:hidden;margin-bottom:6px}
+.bar-fill{height:100%;border-radius:20px;transition:width 1s ease}
+.sr-meta{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
+
+/* Chart */
+.chart-section{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin:24px 0}
+.chart-title{font-weight:600;font-size:.95rem;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.radar-chart{display:flex;align-items:center;justify-content:center}
+.bar-chart-wrap{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:flex;align-items:center;gap:12px}
+.bar-label{width:140px;font-size:.8rem;color:var(--muted);text-align:right;flex-shrink:0}
+.bar-track-h{flex:1;height:24px;background:var(--s3);border-radius:6px;overflow:hidden;position:relative}
+.bar-fill-h{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+.bar-val{font-size:.72rem;font-weight:700;color:#fff;font-family:'JetBrains Mono',monospace}
+
+.improve-section{background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);padding:20px;margin:16px 0}
+.improve-title{font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.improve-list{display:flex;flex-direction:column;gap:8px}
+.improve-item{display:flex;align-items:center;gap:10px;font-size:.85rem;padding:8px 12px;background:var(--s1);border-radius:var(--r-sm);border:1px solid var(--border)}
+.improve-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+.results-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px 0}
+
+/* ── SCREEN 4: REVIEW ── */
+#s-review{overflow-y:auto}
+.review-wrap{max-width:840px;margin:0 auto;padding:32px 24px}
+.review-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.review-q-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:14px}
+.review-q-card.r-correct{border-color:rgba(62,207,142,.4);background:rgba(62,207,142,.04)}
+.review-q-card.r-wrong{border-color:rgba(240,96,96,.4);background:rgba(240,96,96,.04)}
+.review-q-card.r-skip{border-color:rgba(245,200,66,.3);background:rgba(245,200,66,.03)}
+.r-q-header{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.r-status{font-size:1rem}
+.r-q-text{font-size:.9rem;font-weight:500;line-height:1.6;margin-bottom:10px}
+.r-answer-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.r-ans-box{padding:6px 14px;border-radius:var(--r-sm);font-size:.82rem;font-weight:600}
+.r-ans-yours{background:var(--red-dim);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.r-ans-correct{background:var(--green-dim);color:var(--green);border:1px solid rgba(62,207,142,.3)}
+.r-exp{font-size:.8rem;color:var(--muted);line-height:1.5;padding:10px 14px;background:var(--s2);border-radius:var(--r-sm);border-left:3px solid var(--blue)}
+
+/* Cheat sheet in review */
+.cheat-section{margin-top:40px}
+.cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.cheat-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.cheat-card h4{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;font-weight:600}
+.cheat-item{display:flex;gap:8px;margin-bottom:6px;font-size:.82rem;line-height:1.4}
+.cheat-key{color:var(--blue);font-family:'JetBrains Mono',monospace;font-size:.78rem;flex-shrink:0}
+
+/* Confetti */
+.confetti-piece{position:fixed;width:10px;height:10px;border-radius:2px;top:-20px;animation:confettiFall 3s ease-in forwards;pointer-events:none;z-index:9999}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+
+@media(max-width:700px){
+  .exam-body{flex-direction:column}
+  .exam-sidebar{width:100%;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .section-results{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .cheat-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN 1: LANDING -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="screen active" id="s-landing">
+  <div class="landing-glow"></div>
+  <div class="landing-inner">
+    <div class="landing-badge anim" style="animation-delay:.1s">🎓 Data Analytics Program</div>
+    <h1 class="landing-title anim" style="animation-delay:.2s">DA <span>Mock Exam</span><br>Challenge</h1>
+    <p class="landing-sub anim" style="animation-delay:.3s">Test your mastery across Python, SQL, EDA & Inferential Statistics. 60 questions · 70 marks · 90 minutes</p>
+
+    <div class="exam-info-grid anim" style="animation-delay:.35s">
+      <div class="info-box">
+        <div class="info-icon">📋</div>
+        <div><div class="info-label">Questions</div><div class="info-val">60 Total</div></div>
+      </div>
+      <div class="info-box">
+        <div class="info-icon">⭐</div>
+        <div><div class="info-label">Total Marks</div><div class="info-val">70 Marks</div></div>
+      </div>
+      <div class="info-box">
+        <div class="info-icon">⏱️</div>
+        <div><div class="info-label">Duration</div><div class="info-val">90 Minutes</div></div>
+      </div>
+      <div class="info-box">
+        <div class="info-icon">🏆</div>
+        <div><div class="info-label">Pass Mark</div><div class="info-val">42 / 70</div></div>
+      </div>
+    </div>
+
+    <div class="section-chips anim" style="animation-delay:.4s">
+      <span class="tag" style="background:var(--blue-dim);color:var(--blue)">🐍 Python (Q1–15)</span>
+      <span class="tag" style="background:var(--yellow-dim);color:var(--yellow)">🗄️ SQL (Q16–30)</span>
+      <span class="tag" style="background:var(--green-dim);color:var(--green)">📊 EDA & Stats (Q31–45)</span>
+      <span class="tag" style="background:var(--red-dim);color:var(--red)">🔬 Inferential (Q46–60)</span>
+    </div>
+
+    <div class="name-input-wrap anim" style="animation-delay:.45s">
+      <label for="student-name">Your Name (optional)</label>
+      <input class="name-input" id="student-name" type="text" placeholder="Enter your name...">
+    </div>
+
+    <button class="btn btn-primary anim" style="animation-delay:.5s;width:100%;justify-content:center;padding:16px;font-size:1rem" onclick="startExam()">
+      🚀 Start Exam
+    </button>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:12px;animation:fadeUp .5s .55s both">Timer starts when you click. Navigate freely between questions.</p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN 2: EXAM -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s-exam">
+  <div class="exam-header">
+    <div class="exam-logo">⚡ DA Exam</div>
+    <div class="header-progress">
+      <span id="hdr-answered">0</span>/<span id="hdr-total">60</span>
+      <span class="hdr-q-count" id="hdr-qnum">Q1</span>
+    </div>
+    <div class="timer-wrap">
+      <span class="timer-icon">⏱</span>
+      <span class="timer-val" id="timer-display">90:00</span>
+    </div>
+    <button class="btn btn-danger" onclick="confirmSubmit()" style="padding:8px 18px;font-size:.82rem">Submit</button>
+  </div>
+
+  <div class="exam-body">
+    <div class="exam-sidebar">
+      <div class="sidebar-title">Questions</div>
+      <div class="q-nav-grid" id="q-nav-grid"></div>
+      <div class="sidebar-sections">
+        <div class="sidebar-title" style="margin-top:16px">Sections</div>
+        <div class="sidebar-sec"><div class="sidebar-sec-dot" style="background:var(--blue)"></div>Python (1–15)</div>
+        <div class="sidebar-sec"><div class="sidebar-sec-dot" style="background:var(--yellow)"></div>SQL (16–30)</div>
+        <div class="sidebar-sec"><div class="sidebar-sec-dot" style="background:var(--green)"></div>EDA (31–45)</div>
+        <div class="sidebar-sec"><div class="sidebar-sec-dot" style="background:var(--red)"></div>Inferential (46–60)</div>
+      </div>
+      <div class="sidebar-legend">
+        <div class="sidebar-title" style="margin-top:12px">Legend</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Answered</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div>Current</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--s3)"></div>Not visited</div>
+      </div>
+    </div>
+
+    <div class="exam-main" id="exam-main"></div>
+  </div>
+
+  <div class="exam-nav">
+    <div class="nav-left">
+      <button class="btn btn-outline" onclick="navQ(-1)">← Prev</button>
+    </div>
+    <div style="font-size:.82rem;color:var(--muted)" id="nav-label">Question 1 of 60</div>
+    <div class="nav-right">
+      <button class="btn btn-outline" onclick="navQ(1)">Next →</button>
+      <button class="btn btn-primary" onclick="confirmSubmit()">Submit All ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN 3: RESULTS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s-results">
+  <div class="results-wrap">
+    <div class="results-hero">
+      <div class="trophy" id="r-trophy">🏆</div>
+      <div class="result-name" id="r-name"></div>
+      <div class="result-grade" id="r-grade"></div>
+      <div class="result-msg" id="r-msg"></div>
+    </div>
+
+    <div class="score-ring-wrap">
+      <div class="ring-container">
+        <svg class="ring-svg" width="160" height="160" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42"/>
+          <circle class="ring-fill" id="ring-circle" cx="50" cy="50" r="42"
+            stroke-dasharray="264" stroke-dashoffset="264"/>
+        </svg>
+        <div class="ring-label">
+          <div class="ring-pct" id="r-pct">0%</div>
+          <div class="ring-of" id="r-of">0/70</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" style="color:var(--green)" id="r-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--red)" id="r-wrong">0</div><div class="stat-lbl">Wrong</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--yellow)" id="r-skip">0</div><div class="stat-lbl">Skipped</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--blue)" id="r-marks">0</div><div class="stat-lbl">Marks</div></div>
+    </div>
+
+    <div class="section-results" id="section-results"></div>
+
+    <div class="chart-section">
+      <div class="chart-title">📊 Performance by Subject</div>
+      <div class="bar-chart-wrap" id="bar-chart"></div>
+    </div>
+
+    <div class="improve-section" id="improve-section">
+      <div class="improve-title">🎯 Areas to Improve</div>
+      <div class="improve-list" id="improve-list"></div>
+    </div>
+
+    <div class="results-actions">
+      <button class="btn btn-primary" onclick="goReview()">📖 Review Answers & Cheat Sheet</button>
+      <button class="btn btn-outline" onclick="retake()">🔁 Retake Exam</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN 4: REVIEW + CHEAT SHEET -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s-review">
+  <div class="review-wrap">
+    <div class="review-header">
+      <div>
+        <h2 style="font-size:1.6rem;font-weight:700">📖 Answer Review</h2>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:4px">See every question with correct answers and explanations</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="goScreen('s-results')">← Back to Results</button>
+      </div>
+    </div>
+
+    <div id="review-filters" style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+      <button class="btn btn-outline" style="padding:7px 16px;font-size:.8rem" onclick="filterReview('all')">All</button>
+      <button class="btn btn-outline" style="padding:7px 16px;font-size:.8rem" onclick="filterReview('wrong')">❌ Wrong Only</button>
+      <button class="btn btn-outline" style="padding:7px 16px;font-size:.8rem" onclick="filterReview('correct')">✅ Correct Only</button>
+      <button class="btn btn-outline" style="padding:7px 16px;font-size:.8rem" onclick="filterReview('skip')">⏭ Skipped</button>
+    </div>
+
+    <div id="review-container"></div>
+
+    <!-- Cheat Sheet -->
+    <div class="cheat-section">
+      <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:6px">📋 Cheat Sheet</h2>
+      <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px">Quick-reference formulas and key concepts</p>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h4>🐍 Python Essentials</h4>
+          <div class="cheat-item"><span class="cheat-key">def</span> Define a function</div>
+          <div class="cheat-item"><span class="cheat-key">lambda x:</span> Anonymous function</div>
+          <div class="cheat-item"><span class="cheat-key">try/except</span> Error handling</div>
+          <div class="cheat-item"><span class="cheat-key">with open()</span> Safe file handling</div>
+          <div class="cheat-item"><span class="cheat-key">[x**2 for x in range(n)]</span> List comprehension</div>
+          <div class="cheat-item"><span class="cheat-key">map(f, iter)</span> Apply function to all</div>
+          <div class="cheat-item"><span class="cheat-key">filter(f, iter)</span> Keep matching elements</div>
+          <div class="cheat-item"><span class="cheat-key">__init__</span> Constructor method</div>
+          <div class="cheat-item"><span class="cheat-key">__</span> Private attribute prefix</div>
+        </div>
+        <div class="cheat-card">
+          <h4>🗄️ SQL Essentials</h4>
+          <div class="cheat-item"><span class="cheat-key">SELECT col FROM t WHERE cond</span> Basic query</div>
+          <div class="cheat-item"><span class="cheat-key">GROUP BY + HAVING</span> Aggregate filter</div>
+          <div class="cheat-item"><span class="cheat-key">INNER JOIN ON</span> Matching rows only</div>
+          <div class="cheat-item"><span class="cheat-key">LEFT JOIN</span> All left + matched right</div>
+          <div class="cheat-item"><span class="cheat-key">COUNT/SUM/AVG/MIN/MAX</span> Aggregates</div>
+          <div class="cheat-item"><span class="cheat-key">COMMIT/ROLLBACK</span> Transaction control</div>
+          <div class="cheat-item"><span class="cheat-key">CREATE VIEW AS SELECT</span> Virtual table</div>
+          <div class="cheat-item"><span class="cheat-key">LIKE '%x%'</span> Pattern match</div>
+          <div class="cheat-item"><span class="cheat-key">TRUNCATE</span> Clear table, keep schema</div>
+        </div>
+        <div class="cheat-card">
+          <h4>📊 EDA & NumPy/Pandas</h4>
+          <div class="cheat-item"><span class="cheat-key">np.mean/std/median</span> Statistics</div>
+          <div class="cheat-item"><span class="cheat-key">np.linspace(a,b,n)</span> Evenly spaced</div>
+          <div class="cheat-item"><span class="cheat-key">arr.reshape(r,c)</span> Change shape</div>
+          <div class="cheat-item"><span class="cheat-key">df.loc[label]</span> Label indexing</div>
+          <div class="cheat-item"><span class="cheat-key">df.iloc[pos]</span> Position indexing</div>
+          <div class="cheat-item"><span class="cheat-key">df.groupby().agg()</span> Group & aggregate</div>
+          <div class="cheat-item"><span class="cheat-key">pd.merge(df1,df2,on=)</span> SQL-style join</div>
+          <div class="cheat-item"><span class="cheat-key">df.isnull().sum()</span> Count NaN</div>
+          <div class="cheat-item"><span class="cheat-key">IQR = Q3 − Q1</span> Spread measure</div>
+        </div>
+        <div class="cheat-card">
+          <h4>🔬 Inferential Statistics</h4>
+          <div class="cheat-item"><span class="cheat-key">68-95-99.7 Rule</span> Normal distribution</div>
+          <div class="cheat-item"><span class="cheat-key">SE = σ / √n</span> Standard error</div>
+          <div class="cheat-item"><span class="cheat-key">CI = x̄ ± Z * SE</span> Confidence interval</div>
+          <div class="cheat-item"><span class="cheat-key">z = (x − μ) / σ</span> Z-score formula</div>
+          <div class="cheat-item"><span class="cheat-key">p &lt; α → Reject H₀</span> Decision rule</div>
+          <div class="cheat-item"><span class="cheat-key">Type I = α</span> False positive</div>
+          <div class="cheat-item"><span class="cheat-key">Type II = β</span> False negative</div>
+          <div class="cheat-item"><span class="cheat-key">MinMax = (x-min)/(max-min)</span> Normalize</div>
+          <div class="cheat-item"><span class="cheat-key">χ² test</span> Categorical independence</div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;padding:30px 0">
+      <button class="btn btn-outline" onclick="goScreen('s-landing')" style="margin-right:10px">🏠 Home</button>
+      <button class="btn btn-primary" onclick="retake()">🔁 Retake Exam</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// QUESTION BANK — 60 Questions
+// ═══════════════════════════════════════════════════════════════
+const QUESTIONS = [
+  // PYTHON
+  {id:1,section:"Python",type:"mcq",marks:1,q:"Which of the following is NOT a valid Python data type?",opts:["int","float","char","bool"],ans:2,exp:"Python has no 'char' type. Single characters are represented as str of length 1."},
+  {id:2,section:"Python",type:"mcq",marks:1,q:"What will type(3.14) return in Python?",opts:["int","str","float","double"],ans:2,exp:"3.14 is a floating-point literal → <class 'float'>."},
+  {id:3,section:"Python",type:"mcq",marks:1,q:"Which operator is used for floor division in Python?",opts:["/","%","//","**"],ans:2,exp:"// performs floor division. 7//2 = 3."},
+  {id:4,section:"Python",type:"mcq",marks:1,q:"What is the output of: print('Data'[1:3])?",opts:["Da","at","ata","Dat"],ans:1,exp:"Slicing [1:3] extracts indices 1 and 2. 'Data'[1]='a', [2]='t' → 'at'."},
+  {id:5,section:"Python",type:"mcq",marks:1,q:"Which string method removes leading and trailing whitespace?",opts:["clean()","strip()","trim()","remove()"],ans:1,exp:"str.strip() removes whitespace from both ends."},
+  {id:6,section:"Python",type:"mcq",marks:1,q:"Which of the following creates an IMMUTABLE sequence in Python?",opts:["List","Dictionary","Set","Tuple"],ans:3,exp:"Tuples are immutable once created."},
+  {id:7,section:"Python",type:"mcq",marks:1,q:"What does the map() function return in Python 3?",opts:["A list","A map object (iterator)","A tuple","A set"],ans:1,exp:"In Python 3, map() returns a lazy iterator. Wrap with list() to get a list."},
+  {id:8,section:"Python",type:"mcq",marks:1,q:"In OOP, which concept allows a subclass to use methods of its parent class?",opts:["Polymorphism","Abstraction","Encapsulation","Inheritance"],ans:3,exp:"Inheritance allows a child class to acquire attributes and methods from a parent class."},
+  {id:9,section:"Python",type:"mcq",marks:1,q:"Which special method is called when an object is created in Python?",opts:["__new__()","__create__()","__init__()","__start__()"],ans:2,exp:"__init__() is the constructor method, called automatically when instantiated."},
+  {id:10,section:"Python",type:"mcq",marks:1,q:"What is the output of: [x**2 for x in range(4)]?",opts:["[1,4,9,16]","[0,1,4,9]","[0,1,2,3]","[1,2,3,4]"],ans:1,exp:"range(4) = [0,1,2,3]. Squaring: 0,1,4,9."},
+  {id:11,section:"Python",type:"fill",marks:1,q:"The keyword used to define a function in Python is ________.",ans:"def",keywords:["def"],exp:"Functions are defined using 'def': def function_name(params):"},
+  {id:12,section:"Python",type:"fill",marks:1,q:"In Python, lambda x: x*2 is called a(n) ________ function.",ans:"lambda",keywords:["lambda","anonymous"],exp:"Lambda creates anonymous single-expression functions."},
+  {id:13,section:"Python",type:"fill",marks:1,q:"The try block is paired with ________ to catch errors in Python.",ans:"except",keywords:["except"],exp:"try: ... except ExceptionType as e: handles runtime exceptions."},
+  {id:14,section:"Python",type:"fill",marks:1,q:"To open a file safely and ensure it closes automatically, use the ________ statement.",ans:"with",keywords:["with"],exp:"with open('file') as f: automatically closes the file."},
+  {id:15,section:"Python",type:"fill",marks:2,q:"A private attribute in a Python class is prefixed with ________.",ans:"__",keywords:["__","double underscore","two underscore"],exp:"self.__attr triggers name mangling, making it _ClassName__attr."},
+  // SQL
+  {id:16,section:"SQL",type:"mcq",marks:1,q:"Which SQL command is used to retrieve data from a database table?",opts:["GET","FETCH","SELECT","EXTRACT"],ans:2,exp:"SELECT is the DQL command for querying data."},
+  {id:17,section:"SQL",type:"mcq",marks:1,q:"Which SQL clause filters groups AFTER a GROUP BY operation?",opts:["WHERE","HAVING","FILTER","BETWEEN"],ans:1,exp:"HAVING filters aggregated groups. WHERE filters rows before grouping."},
+  {id:18,section:"SQL",type:"mcq",marks:1,q:"What does DDL stand for in SQL?",opts:["Data Display Language","Data Definition Language","Data Declaration Layer","Database Design Logic"],ans:1,exp:"DDL = Data Definition Language. Includes CREATE, ALTER, DROP, TRUNCATE."},
+  {id:19,section:"SQL",type:"mcq",marks:1,q:"Which JOIN returns ONLY rows with matching values in BOTH tables?",opts:["LEFT JOIN","FULL JOIN","INNER JOIN","CROSS JOIN"],ans:2,exp:"INNER JOIN returns only rows where the join condition is true in both tables."},
+  {id:20,section:"SQL",type:"mcq",marks:1,q:"Which SQL constraint ensures no two rows have the same value in a column?",opts:["NOT NULL","PRIMARY KEY","UNIQUE","CHECK"],ans:2,exp:"UNIQUE prevents duplicate non-null values. PRIMARY KEY is UNIQUE + NOT NULL."},
+  {id:21,section:"SQL",type:"mcq",marks:1,q:"The LIKE operator uses ________ to match any sequence of characters.",opts:["*","?","_","%"],ans:3,exp:"% matches zero or more characters. _ matches exactly one character."},
+  {id:22,section:"SQL",type:"mcq",marks:1,q:"Which aggregate function returns the number of rows in a result set?",opts:["SUM()","TOTAL()","COUNT()","SIZE()"],ans:2,exp:"COUNT(*) counts all rows; COUNT(col) counts non-NULL values."},
+  {id:23,section:"SQL",type:"mcq",marks:1,q:"In ACID, which property ensures data persists even after a system crash?",opts:["Atomicity","Consistency","Isolation","Durability"],ans:3,exp:"Durability: once COMMITted, changes are permanent even after crashes."},
+  {id:24,section:"SQL",type:"mcq",marks:1,q:"Which SQL command permanently saves transaction changes to the database?",opts:["SAVE","COMMIT","END","APPLY"],ans:1,exp:"COMMIT makes all changes in the current transaction permanent."},
+  {id:25,section:"SQL",type:"mcq",marks:1,q:"A VIEW in SQL is best described as:",opts:["A physical copy of a table","A virtual table based on a SELECT query","A stored procedure","An index on a table"],ans:1,exp:"A VIEW is a named virtual table storing the query definition, not the data."},
+  {id:26,section:"SQL",type:"fill",marks:1,q:"The SQL command to permanently remove a table and all its data is ________.",ans:"DROP TABLE",keywords:["drop","drop table"],exp:"DROP TABLE tablename; removes the table structure and all data permanently."},
+  {id:27,section:"SQL",type:"fill",marks:1,q:"To remove all rows from a table without deleting the table structure, use ________.",ans:"TRUNCATE",keywords:["truncate"],exp:"TRUNCATE TABLE tablename; clears data but keeps schema."},
+  {id:28,section:"SQL",type:"fill",marks:1,q:"The SQL keyword used to sort results in descending order is ________.",ans:"DESC",keywords:["desc"],exp:"ORDER BY column DESC; sorts from highest to lowest."},
+  {id:29,section:"SQL",type:"fill",marks:2,q:"A ________ KEY uniquely identifies each row in a table and cannot be NULL.",ans:"PRIMARY",keywords:["primary"],exp:"PRIMARY KEY = UNIQUE + NOT NULL. Each table can have only one."},
+  {id:30,section:"SQL",type:"fill",marks:2,q:"The SQL set operator that combines results and removes duplicates is ________.",ans:"UNION",keywords:["union"],exp:"UNION combines and deduplicates. UNION ALL keeps all including duplicates."},
+  // EDA
+  {id:31,section:"EDA & Statistics",type:"mcq",marks:1,q:"Which measure of central tendency is MOST affected by extreme outliers?",opts:["Mode","Median","Mean","IQR"],ans:2,exp:"Mean uses all values, so extreme outliers pull it significantly."},
+  {id:32,section:"EDA & Statistics",type:"mcq",marks:1,q:"Standard Deviation is defined as:",opts:["Max - Min","Square root of Variance","Q3 - Q1","Sum / Count"],ans:1,exp:"SD = sqrt(Variance). Measures average spread around the mean."},
+  {id:33,section:"EDA & Statistics",type:"mcq",marks:1,q:"Which NumPy function creates an array with values evenly spaced between start and stop?",opts:["np.arange()","np.zeros()","np.linspace()","np.range()"],ans:2,exp:"np.linspace(0,1,5) creates [0, 0.25, 0.5, 0.75, 1.0]."},
+  {id:34,section:"EDA & Statistics",type:"mcq",marks:1,q:"In Pandas, which method selects rows and columns by LABEL?",opts:["iloc","loc","ix","at"],ans:1,exp:"df.loc[label] selects by label. df.iloc[pos] selects by position."},
+  {id:35,section:"EDA & Statistics",type:"mcq",marks:1,q:"Which chart is MOST appropriate for showing the distribution of a single numeric variable?",opts:["Pie chart","Line chart","Histogram","Scatter plot"],ans:2,exp:"Histograms show frequency distribution for univariate analysis."},
+  {id:36,section:"EDA & Statistics",type:"mcq",marks:1,q:"What does the Pandas groupby() method do?",opts:["Sorts the DataFrame","Groups rows by column values for aggregation","Merges two DataFrames","Removes duplicate rows"],ans:1,exp:"groupby(col).agg() splits data into groups and applies aggregate functions."},
+  {id:37,section:"EDA & Statistics",type:"mcq",marks:1,q:"Which NumPy operation applies to arrays of different shapes without explicit loops?",opts:["Iteration","Broadcasting","Indexing","Slicing"],ans:1,exp:"Broadcasting allows NumPy to perform operations on arrays of different shapes."},
+  {id:38,section:"EDA & Statistics",type:"mcq",marks:1,q:"In a Box Plot, the box represents:",opts:["Mean and Standard Deviation","Min and Max values","Q1 to Q3 (IQR)","Median and Mode"],ans:2,exp:"The box spans Q1 to Q3 (IQR). The middle line is the Median."},
+  {id:39,section:"EDA & Statistics",type:"mcq",marks:1,q:"Which Pandas method checks for missing values in a DataFrame?",opts:["df.check_null()","df.isnull()","df.findna()","df.missing()"],ans:1,exp:"df.isnull() returns boolean DataFrame. .sum() counts NaN per column."},
+  {id:40,section:"EDA & Statistics",type:"mcq",marks:1,q:"A Pairplot in Seaborn is used for:",opts:["Univariate analysis only","Showing correlation matrix","Multivariate analysis across all numeric pairs","Categorical comparison"],ans:2,exp:"sns.pairplot() creates scatter plots for every pair of numeric variables."},
+  {id:41,section:"EDA & Statistics",type:"fill",marks:1,q:"The NumPy function np.________(arr) computes the arithmetic mean of an array.",ans:"mean",keywords:["mean"],exp:"np.mean(arr) returns the average value."},
+  {id:42,section:"EDA & Statistics",type:"fill",marks:1,q:"In Pandas, pd.________(df1, df2, on='id') combines DataFrames like a SQL JOIN.",ans:"merge",keywords:["merge"],exp:"pd.merge() performs relational joins between DataFrames."},
+  {id:43,section:"EDA & Statistics",type:"fill",marks:1,q:"The IQR (Interquartile Range) is calculated as ________ minus Q1.",ans:"Q3",keywords:["q3"],exp:"IQR = Q3 - Q1. Represents the middle 50% of data."},
+  {id:44,section:"EDA & Statistics",type:"fill",marks:2,q:"Reshaping a NumPy array from 1D to 2D is done using the ________() method.",ans:"reshape",keywords:["reshape"],exp:"arr.reshape(rows, cols) returns a new shape."},
+  {id:45,section:"EDA & Statistics",type:"fill",marks:2,q:"The Pandas method df.________(column).mean() groups rows and computes mean per group.",ans:"groupby",keywords:["groupby","group_by"],exp:"df.groupby('dept')['salary'].mean() computes average per department."},
+  // INFERENTIAL
+  {id:46,section:"Inferential Statistics",type:"mcq",marks:1,q:"Which distribution models the number of successes in a fixed number of independent trials?",opts:["Normal","Poisson","Binomial","Exponential"],ans:2,exp:"Binomial(n, p): counts successes in n independent trials each with probability p."},
+  {id:47,section:"Inferential Statistics",type:"mcq",marks:1,q:"According to the Empirical Rule, what % of data falls within 2 standard deviations of the mean?",opts:["68%","90%","95%","99.7%"],ans:2,exp:"Empirical Rule: 68% within 1 SD, 95% within 2 SD, 99.7% within 3 SD."},
+  {id:48,section:"Inferential Statistics",type:"mcq",marks:1,q:"The Central Limit Theorem states the sampling distribution of the mean approaches ________ as n increases.",opts:["Binomial","Uniform","Poisson","Normal"],ans:3,exp:"CLT: for large n (>=30), sample means are normally distributed regardless of population shape."},
+  {id:49,section:"Inferential Statistics",type:"mcq",marks:1,q:"A p-value of 0.03 with alpha = 0.05 means you should:",opts:["Fail to reject H0","Reject H0","Accept H0","Increase sample size"],ans:1,exp:"Since p-value (0.03) < alpha (0.05), we reject the Null Hypothesis."},
+  {id:50,section:"Inferential Statistics",type:"mcq",marks:1,q:"Rejecting H0 when it is actually TRUE is called:",opts:["Type II Error","Power","Type I Error","Confidence"],ans:2,exp:"Type I Error (alpha): False Positive — rejecting a true H0."},
+  {id:51,section:"Inferential Statistics",type:"mcq",marks:1,q:"Which scaling method transforms data to mean=0 and standard deviation=1?",opts:["Normalization","Standardization","Log Transform","Box-Cox"],ans:1,exp:"Standardization (Z-score): z = (x - mean) / std."},
+  {id:52,section:"Inferential Statistics",type:"mcq",marks:1,q:"Which test checks if two categorical variables are statistically independent?",opts:["t-test","Z-test","ANOVA","Chi-Square Test"],ans:3,exp:"Chi-Square Test of Independence evaluates if categorical variables are related."},
+  {id:53,section:"Inferential Statistics",type:"mcq",marks:1,q:"A 95% Confidence Interval means:",opts:["95% of data falls in this range","95% chance H0 is true","If repeated 100 times, ~95 intervals would contain the true parameter","5% of population is excluded"],ans:2,exp:"CI is frequentist: 95% of similarly constructed intervals capture the true parameter."},
+  {id:54,section:"Inferential Statistics",type:"mcq",marks:1,q:"Which distribution models the number of calls received per hour at a call centre?",opts:["Normal","Binomial","Bernoulli","Poisson"],ans:3,exp:"Poisson models count of events in a fixed time/space with known average rate."},
+  {id:55,section:"Inferential Statistics",type:"mcq",marks:1,q:"A Q-Q Plot is used to:",opts:["Plot quantiles of two variables","Check if data follows a theoretical distribution","Compare means of two groups","Visualise correlation"],ans:1,exp:"Q-Q plot compares sample quantiles against theoretical distribution quantiles. Straight line = good fit."},
+  {id:56,section:"Inferential Statistics",type:"fill",marks:1,q:"The standard error of the mean = sigma divided by the square root of ________.",ans:"n",keywords:["n","sample size"],exp:"SE = sigma / sqrt(n). Larger samples give smaller standard error."},
+  {id:57,section:"Inferential Statistics",type:"fill",marks:1,q:"In hypothesis testing, H0 stands for the ________ hypothesis.",ans:"Null",keywords:["null"],exp:"H0 (Null Hypothesis) is the default assumption of no effect/no difference."},
+  {id:58,section:"Inferential Statistics",type:"fill",marks:1,q:"The Bernoulli distribution models a trial with exactly ________ possible outcomes.",ans:"two",keywords:["two","2"],exp:"Bernoulli(p): 1 trial, 2 outcomes. P(X=1)=p, P(X=0)=1-p."},
+  {id:59,section:"Inferential Statistics",type:"fill",marks:2,q:"Log transformation is used to handle ________ skewed distributions.",ans:"positively",keywords:["positive","right","positively"],exp:"Positive/right skew has a long right tail. Log transform compresses large values."},
+  {id:60,section:"Inferential Statistics",type:"fill",marks:2,q:"The significance level alpha represents the probability of making a Type ________ Error.",ans:"I",keywords:["i","1","one","type i"],exp:"Alpha = P(Type I Error) = P(reject H0 | H0 is true). Commonly 0.05."},
+];
+
+const SECTION_COLORS = {"Python":"var(--blue)","SQL":"var(--yellow)","EDA & Statistics":"var(--green)","Inferential Statistics":"var(--red)"};
+const SECTION_ICONS = {"Python":"🐍","SQL":"🗄️","EDA & Statistics":"📊","Inferential Statistics":"🔬"};
+const SECTION_BAD = {"Python":"badge-py","SQL":"badge-sql","EDA & Statistics":"badge-eda","Inferential Statistics":"badge-inf"};
+const TOTAL_MARKS = QUESTIONS.reduce((s,q)=>s+q.marks,0);
+const TOTAL_TIME = 90*60;
+
+let userAnswers = {};
+let timerInterval, timeLeft, studentName;
+let reviewData = [];
+let currentQ = 0;
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXAM START
+// ═══════════════════════════════════════════════════════════════
+function startExam(){
+  studentName = document.getElementById('student-name').value.trim() || "Student";
+  userAnswers = {};
+  timeLeft = TOTAL_TIME;
+  currentQ = 0;
+  buildExam();
+  goScreen('s-exam');
+  startTimer();
+  renderCurrentQ();
+}
+
+function buildExam(){
+  // Build nav grid
+  const grid = document.getElementById('q-nav-grid');
+  grid.innerHTML = '';
+  QUESTIONS.forEach((q,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'q-nav-btn';
+    btn.id = `nav-${i}`;
+    btn.textContent = q.id;
+    btn.onclick = ()=>jumpToQ(i);
+    grid.appendChild(btn);
+  });
+  document.getElementById('hdr-total').textContent = QUESTIONS.length;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER QUESTION
+// ═══════════════════════════════════════════════════════════════
+function renderCurrentQ(){
+  const q = QUESTIONS[currentQ];
+  const main = document.getElementById('exam-main');
+
+  // Update nav
+  document.querySelectorAll('.q-nav-btn').forEach((b,i)=>{
+    b.className = 'q-nav-btn' + (i===currentQ?' current':(userAnswers[QUESTIONS[i].id]!==undefined?' answered':''));
+  });
+  document.getElementById('nav-label').textContent = `Question ${currentQ+1} of ${QUESTIONS.length}`;
+  document.getElementById('hdr-qnum').textContent = `Q${q.id}`;
+  updateAnsweredCount();
+
+  // Build section divider if needed
+  let html = '';
+  const isFirstOfSection = currentQ===0 || QUESTIONS[currentQ-1].section!==q.section;
+  if(isFirstOfSection){
+    const secs = {"Python":"Section A","SQL":"Section B","EDA & Statistics":"Section C","Inferential Statistics":"Section D"};
+    html += `<div class="section-divider anim" style="border-color:${SECTION_COLORS[q.section]};background:rgba(${hexToRgb(SECTION_COLORS[q.section])},.05)">
+      <span style="font-size:1.8rem">${SECTION_ICONS[q.section]}</span>
+      <div><div class="sec-div-title">${secs[q.section]}: ${q.section}</div>
+      <div class="sec-div-sub">Questions ${currentQ+1} of this section • MCQs + Fill in Blanks</div></div>
+    </div>`;
+  }
+
+  const secBadge = SECTION_BAD[q.section];
+  const typeBadge = q.type==='mcq'?'badge-mcq':'badge-fill';
+  const typeLabel = q.type==='mcq'?'MCQ':'Fill in Blank';
+  const savedAns = userAnswers[q.id];
+
+  html += `<div class="question-card anim" id="q-card-${q.id}">
+    <div class="q-header">
+      <div class="q-num-badge">${q.id}</div>
+      <div class="q-meta">
+        <div class="q-badges">
+          <span class="badge ${typeBadge}">${typeLabel}</span>
+          <span class="badge ${secBadge}">${q.section}</span>
+        </div>
+        <div class="q-text">${q.q}</div>
+      </div>
+      <div class="q-marks">${q.marks} Mark${q.marks>1?'s':''}</div>
+    </div>`;
+
+  if(q.type==='mcq'){
+    html += '<div class="options">';
+    const letters=['A','B','C','D'];
+    q.opts.forEach((opt,i)=>{
+      const sel = savedAns===i?'selected':'';
+      html+=`<button class="option ${sel}" id="opt-${q.id}-${i}" onclick="selectOpt(${q.id},${i})">
+        <span class="opt-letter">${letters[i]}</span>${opt}
+      </button>`;
+    });
+    html+='</div>';
+  } else {
+    const val = savedAns||'';
+    html+=`<div class="fill-wrap">
+      <input class="fill-input" id="fill-${q.id}" type="text" placeholder="Type your answer here..." value="${val}" oninput="saveFill(${q.id},this.value)">
+      <span class="fill-hint">💡 Write the key word or phrase</span>
+    </div>`;
+  }
+
+  html += '</div>';
+  main.innerHTML = html;
+  main.scrollTop = 0;
+}
+
+function selectOpt(qId, optIdx){
+  userAnswers[qId] = optIdx;
+  const q = QUESTIONS.find(x=>x.id===qId);
+  q.opts.forEach((_,i)=>{
+    const btn = document.getElementById(`opt-${qId}-${i}`);
+    if(btn) btn.className = 'option' + (i===optIdx?' selected':'');
+  });
+  document.getElementById(`nav-${currentQ}`).className = 'q-nav-btn answered';
+  updateAnsweredCount();
+}
+
+function saveFill(qId, val){
+  userAnswers[qId] = val.trim();
+  if(val.trim()){
+    document.getElementById(`nav-${currentQ}`).className = 'q-nav-btn answered';
+  } else {
+    delete userAnswers[qId];
+    document.getElementById(`nav-${currentQ}`).className = 'q-nav-btn current';
+  }
+  updateAnsweredCount();
+}
+
+function navQ(dir){
+  const next = currentQ + dir;
+  if(next>=0 && next<QUESTIONS.length){
+    currentQ = next;
+    renderCurrentQ();
+  }
+}
+
+function jumpToQ(idx){
+  currentQ = idx;
+  renderCurrentQ();
+}
+
+function updateAnsweredCount(){
+  const count = Object.keys(userAnswers).filter(k=>userAnswers[k]!==undefined&&userAnswers[k]!=='').length;
+  document.getElementById('hdr-answered').textContent = count;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════════════════════
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    const m = Math.floor(timeLeft/60), s = timeLeft%60;
+    const display = document.getElementById('timer-display');
+    display.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    display.className = 'timer-val' + (timeLeft<300?' warn':'') + (timeLeft<60?' danger':'');
+    if(timeLeft<=0){ clearInterval(timerInterval); submitExam(); }
+  },1000);
+}
+
+function stopTimer(){ clearInterval(timerInterval); }
+
+// ═══════════════════════════════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════════════════════════════
+function confirmSubmit(){
+  const answered = Object.keys(userAnswers).filter(k=>userAnswers[k]!==undefined&&userAnswers[k]!=='').length;
+  const skipped = QUESTIONS.length - answered;
+  if(skipped>0 && !confirm(`You have ${skipped} unanswered question(s). Submit anyway?`)) return;
+  submitExam();
+}
+
+function submitExam(){
+  stopTimer();
+  computeAndShowResults();
+  goScreen('s-results');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SCORE CALCULATION
+// ═══════════════════════════════════════════════════════════════
+function isCorrect(q){
+  const ans = userAnswers[q.id];
+  if(ans===undefined || ans==='') return null; // skipped
+  if(q.type==='mcq') return ans===q.ans;
+  const userVal = String(ans).toLowerCase().trim();
+  return q.keywords.some(k=>userVal.includes(k.toLowerCase()));
+}
+
+function computeAndShowResults(){
+  let totalMarks=0, correct=0, wrong=0, skip=0;
+  const bySection = {};
+  reviewData = [];
+
+  QUESTIONS.forEach(q=>{
+    const result = isCorrect(q);
+    const status = result===null?'skip':result?'correct':'wrong';
+    reviewData.push({...q, status, userAns: userAnswers[q.id]});
+
+    if(!bySection[q.section]) bySection[q.section]={marks:0,possible:0,correct:0,wrong:0,skip:0,total:0};
+    bySection[q.section].total++;
+    bySection[q.section].possible+=q.marks;
+
+    if(result===null){ skip++; bySection[q.section].skip++; }
+    else if(result){ correct++; totalMarks+=q.marks; bySection[q.section].marks+=q.marks; bySection[q.section].correct++; }
+    else{ wrong++; bySection[q.section].wrong++; }
+  });
+
+  const pct = Math.round(totalMarks/TOTAL_MARKS*100);
+
+  // Determine grade
+  let grade, msg, trophy;
+  if(pct>=90){grade='A+ Distinction';msg='Outstanding! You have mastered all topics.';trophy='🏆';}
+  else if(pct>=80){grade='A Merit';msg='Excellent performance! Minor areas to review.';trophy='🥇';}
+  else if(pct>=70){grade='B Pass';msg='Good work! Focus on weaker sections.';trophy='🥈';}
+  else if(pct>=60){grade='C Borderline';msg='You passed — but revision is strongly recommended.';trophy='🥉';}
+  else{grade='F — Needs Improvement';msg='Do not be discouraged. Review the cheat sheet and retake!';trophy='📚';}
+
+  // Ring colour
+  const ringColor = pct>=70?'#3ecf8e':pct>=50?'#f5c842':'#f06060';
+
+  document.getElementById('r-trophy').textContent = trophy;
+  document.getElementById('r-name').textContent = `${studentName}'s Result`;
+  document.getElementById('r-grade').textContent = grade;
+  document.getElementById('r-msg').textContent = msg;
+  document.getElementById('r-pct').textContent = pct+'%';
+  document.getElementById('r-of').textContent = `${totalMarks}/${TOTAL_MARKS} marks`;
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-skip').textContent = skip;
+  document.getElementById('r-marks').textContent = totalMarks;
+
+  // Ring animation
+  const ring = document.getElementById('ring-circle');
+  ring.style.stroke = ringColor;
+  const circumference = 264;
+  const offset = circumference * (1 - pct/100);
+  setTimeout(()=>{ ring.style.strokeDashoffset = offset; },400);
+
+  // Section results
+  const secDiv = document.getElementById('section-results');
+  secDiv.innerHTML = '';
+  const secColors = {
+    "Python":["#5b9bff","var(--blue-dim)"],
+    "SQL":["#f5c842","var(--yellow-dim)"],
+    "EDA & Statistics":["#3ecf8e","var(--green-dim)"],
+    "Inferential Statistics":["#f06060","var(--red-dim)"]
+  };
+  Object.entries(bySection).forEach(([sec,data])=>{
+    const sp = Math.round(data.marks/data.possible*100);
+    const [col]=secColors[sec]||["#5b9bff","var(--blue-dim)"];
+    const card = document.createElement('div');
+    card.className='section-result-card';
+    card.innerHTML=`<div class="sr-header">
+      <span class="sr-name">${SECTION_ICONS[sec]} ${sec}</span>
+      <span class="sr-score">${data.marks}/${data.possible} marks</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:0%;background:${col};transition:width 1s ease" data-w="${sp}%"></div></div>
+    <div class="sr-meta">
+      <span>✅ ${data.correct} correct  ❌ ${data.wrong} wrong  ⏭ ${data.skip} skipped</span>
+      <span style="font-weight:700;color:${col}">${sp}%</span>
+    </div>`;
+    secDiv.appendChild(card);
+  });
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill').forEach(b=>{
+      b.style.width = b.dataset.w;
+    });
+  },500);
+
+  // Bar chart
+  const barChart = document.getElementById('bar-chart');
+  barChart.innerHTML = '';
+  Object.entries(bySection).forEach(([sec,data])=>{
+    const sp = Math.round(data.marks/data.possible*100);
+    const [col]=secColors[sec]||["#5b9bff","var(--blue-dim)"];
+    barChart.innerHTML+=`<div class="bar-row">
+      <div class="bar-label">${SECTION_ICONS[sec]} ${sec.replace(' & Statistics','')}</div>
+      <div class="bar-track-h"><div class="bar-fill-h" style="width:0%;background:${col};transition:width 1.2s ease" data-w="${sp}%">
+        <span class="bar-val">${sp}%</span>
+      </div></div>
+    </div>`;
+  });
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill-h').forEach(b=>{ b.style.width=b.dataset.w; });
+  },600);
+
+  // Improve section
+  const improvements = Object.entries(bySection)
+    .filter(([,d])=>Math.round(d.marks/d.possible*100)<70)
+    .sort(([,a],[,b])=>a.marks/a.possible-b.marks/b.possible);
+  const improveList = document.getElementById('improve-list');
+  improveList.innerHTML = '';
+  if(improvements.length===0){
+    improveList.innerHTML='<div class="improve-item">🌟 Great performance across all sections! Keep it up!</div>';
+  } else {
+    improvements.forEach(([sec,data])=>{
+      const sp = Math.round(data.marks/data.possible*100);
+      const [col]=secColors[sec]||["#5b9bff"];
+      improveList.innerHTML+=`<div class="improve-item">
+        <div class="improve-dot" style="background:${col}"></div>
+        <div><strong>${SECTION_ICONS[sec]} ${sec}</strong> — ${sp}% · Review ${data.wrong} wrong answers · Focus on key concepts</div>
+      </div>`;
+    });
+  }
+
+  // Confetti if passing
+  if(pct>=60) launchConfetti();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REVIEW
+// ═══════════════════════════════════════════════════════════════
+function goReview(){
+  buildReview('all');
+  goScreen('s-review');
+}
+
+function buildReview(filter='all'){
+  const container = document.getElementById('review-container');
+  container.innerHTML='';
+  const filtered = filter==='all'?reviewData:reviewData.filter(q=>q.status===filter);
+  filtered.forEach(q=>{
+    const card=document.createElement('div');
+    card.className=`review-q-card r-${q.status} anim`;
+    const icon = q.status==='correct'?'✅':q.status==='wrong'?'❌':'⏭️';
+    const letters=['A','B','C','D'];
+    let ansHtml='';
+    if(q.type==='mcq'){
+      const ua = q.userAns!==undefined?`${letters[q.userAns]}) ${q.opts[q.userAns]}`:'Not answered';
+      const ca = `${letters[q.ans]}) ${q.opts[q.ans]}`;
+      if(q.status!=='correct'){
+        ansHtml=`<span class="r-ans-box r-ans-yours">Your: ${ua}</span>`;
+      }
+      ansHtml+=`<span class="r-ans-box r-ans-correct">Correct: ${ca}</span>`;
+    } else {
+      const ua = q.userAns||'Not answered';
+      if(q.status!=='correct') ansHtml=`<span class="r-ans-box r-ans-yours">Your: ${ua}</span>`;
+      ansHtml+=`<span class="r-ans-box r-ans-correct">Expected: ${q.ans}</span>`;
+    }
+
+    card.innerHTML=`<div class="r-q-header">
+      <span class="r-status">${icon}</span>
+      <span class="badge badge-${q.type==='mcq'?'mcq':'fill'}">${q.type==='mcq'?'MCQ':'Fill'}</span>
+      <span class="badge ${SECTION_BAD[q.section]}">${q.section}</span>
+      <span style="margin-left:auto;font-size:.72rem;color:var(--muted)">${q.marks} Mark${q.marks>1?'s':''}</span>
+    </div>
+    <div class="r-q-text">Q${q.id}. ${q.q}</div>
+    <div class="r-answer-row">${ansHtml}</div>
+    <div class="r-exp">💡 ${q.exp}</div>`;
+    container.appendChild(card);
+  });
+  if(filtered.length===0){
+    container.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted)">No questions in this category.</div>';
+  }
+}
+
+function filterReview(f){ buildReview(f); }
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function retake(){
+  userAnswers={};
+  reviewData=[];
+  document.getElementById('student-name').value='';
+  goScreen('s-landing');
+}
+
+function hexToRgb(cssVar){
+  const map={
+    "var(--blue)":"91,155,255",
+    "var(--green)":"62,207,142",
+    "var(--yellow)":"245,200,66",
+    "var(--red)":"240,96,96",
+  };
+  return map[cssVar]||"91,155,255";
+}
+
+function launchConfetti(){
+  const colors=['#5b9bff','#3ecf8e','#f5c842','#f06060','#b185f5'];
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div');
+      p.className='confetti-piece';
+      p.style.cssText=`left:${Math.random()*100}%;background:${colors[~~(Math.random()*colors.length)]};
+        animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.5}s;
+        transform:rotate(${Math.random()*360}deg)`;
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(),4000);
+    },i*50);
+  }
+}
+</script>
+</body>
+</html>
